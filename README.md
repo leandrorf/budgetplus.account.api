@@ -1,7 +1,7 @@
 # budgetplus.account.api
 
 Serviço de **contas e cartões** do BudgetPlus (controle de gastos PF e PJ): contas PF/PJ, cartões de crédito com
-ciclo de fechamento e vencimento, e o catálogo de meios de pagamento. .NET 10, arquitetura hexagonal, MySQL 8.4.
+ciclo de fechamento e vencimento, o catálogo de meios de pagamento e o perfil da pessoa. .NET 10, arquitetura hexagonal, MySQL 8.4.
 
 Saiu do monorepo de serviços [budgetplus.api](https://github.com/leandrorf/budgetplus.api) (pasta
 `services/accounts`) para ter repositório, imagem e banco próprios ([ADR-0001](docs/adr/0001-repositorio-proprio.md)).
@@ -28,13 +28,16 @@ com a audience `expense-tracking-api`. Toda consulta de usuário é filtrada pel
 | `GET/POST/PUT/DELETE /accounts/**` | leitura `expenses.read`, escrita `expenses.write` |
 | `GET/POST/PUT/DELETE /credit-cards/**` | leitura `expenses.read`, escrita `expenses.write` |
 | `GET /payment-methods` | `expenses.read` |
-| `DELETE /accounts/me` | `expenses.write`: apaga todos os dados do usuário |
+| `GET /profile/me` | `expenses.read`: o perfil de quem chama; sem perfil salvo, os valores padrão |
+| `PUT /profile/me` | `expenses.write`: cria ou substitui o perfil (`fullName`, `cpf`, `defaultCurrency`) |
+| `DELETE /accounts/me` | `expenses.write`: apaga todos os dados do usuário, perfil incluído |
 | `GET /internal/account-scopes?ids=` | `accounts.scopes.read` (só token de serviço) |
 | `GET /internal/credit-cards?ownerUserId=` | `accounts.cards.read` (só token de serviço) |
 | `GET /internal/accounts?ownerUserId=` | `accounts.cards.read` (só token de serviço) |
 | `GET /health/live`, `GET /health/ready` | público |
 
-O gateway não expõe `/internal/**`.
+O gateway não expõe `/internal/**`. O perfil guarda só o que o app usa ([ADR-0002](docs/adr/0002-perfil-do-usuario.md));
+e-mail e nome de exibição ficam no provedor de identidade.
 
 ## Configuração
 

@@ -1,6 +1,7 @@
 using Budgetplus.Accounts.Application.Abstractions;
 using Budgetplus.Accounts.Application.Accounts;
 using Budgetplus.Accounts.Application.Cards;
+using Budgetplus.Accounts.Application.Profiles;
 using Budgetplus.Accounts.Infrastructure.Persistence;
 using Budgetplus.Accounts.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,11 @@ public static class DependencyInjection
         services.AddScoped<ChangeCreditCardCycleHandler>();
         services.AddScoped<EditCreditCardHandler>();
         services.AddScoped<RemoveCreditCardCycleHandler>();
+
+        // PRF-1: perfil da pessoa.
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+        services.AddScoped<GetProfileHandler>();
+        services.AddScoped<SaveProfileHandler>();
 
         // BETA-6 (ADR-0031): excluir os dados da pessoa.
         services.AddScoped<Application.Users.IUserDataEraser, UserDataEraser>();

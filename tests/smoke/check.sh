@@ -17,12 +17,15 @@ confere "contas exigem token"                 401 GET    /accounts
 confere "cartoes exigem token"                401 GET    /credit-cards
 confere "exclusao de dados exige token"       401 DELETE /accounts/me
 confere "rotas internas exigem token"         401 GET    /internal/accounts
+confere "perfil exige token"                  401 GET    /profile/me
 
 # A tabela de historico do EF prova que as migrations rodaram no MySQL de verdade.
 tabelas=$(docker compose -f "$(dirname "$0")/docker-compose.yml" exec -T account-db \
   mysql -uaccount -psmoke -N -e 'SHOW TABLES' budgetplus_account 2>/dev/null)
 echo "$tabelas" | sed 's/^/  tabela: /'
-if grep -qx '__EFMigrationsHistory' <<<"$tabelas"; then echo "  ok   migrations no MySQL"; else echo "  FALHA migrations no MySQL"; falhas=$((falhas+1)); fi
+for t in __EFMigrationsHistory accounts credit_cards card_cycles user_profiles; do
+  if grep -qx "$t" <<<"$tabelas"; then echo "  ok   tabela $t no MySQL"; else echo "  FALHA tabela $t no MySQL"; falhas=$((falhas+1)); fi
+done
 
 [ "$falhas" -eq 0 ] || { echo "smoke: $falhas falha(s)"; exit 1; }
 echo "smoke: tudo certo"

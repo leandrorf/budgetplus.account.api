@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Budgetplus.Accounts.IntegrationTests;
 
 /// <summary>
-/// BETA-6 (ADR-0031): <c>DELETE /accounts/me</c> apaga contas, cartoes e ciclos da pessoa so com login recente e nao
+/// BETA-6 (ADR-0031): <c>DELETE /accounts/me</c> apaga contas, cartoes, ciclos e perfil da pessoa so com login recente e nao
 /// toca em mais ninguem; o comando <c>erase</c> faz o mesmo.
 /// </summary>
 public sealed class UserDataErasureApiTests(AccountsApiFactory factory) : IClassFixture<AccountsApiFactory>
@@ -37,7 +37,7 @@ public sealed class UserDataErasureApiTests(AccountsApiFactory factory) : IClass
         return client;
     }
 
-    /// <summary>Conta, cartao e uma troca de ciclo agendada (linha em <c>card_cycles</c>).</summary>
+    /// <summary>Conta, cartao, uma troca de ciclo agendada (linha em <c>card_cycles</c>) e o perfil (PRF-1).</summary>
     private async Task SeedAsync(Guid owner)
     {
         var client = ClientFor(owner);
@@ -53,6 +53,8 @@ public sealed class UserDataErasureApiTests(AccountsApiFactory factory) : IClass
         var from = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(4).ToString("yyyy-MM", CultureInfo.InvariantCulture);
         Assert.Equal(HttpStatusCode.OK,
             (await client.PutAsJsonAsync($"/credit-cards/{cardId}/cycle", new { closingDay = 25, dueDay = 5, fromDueMonth = from })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PutAsJsonAsync("/profile/me", new { fullName = "Pessoa", cpf = "52998224725" })).StatusCode);
     }
 
     private async Task<Dictionary<string, int>> RowsOfAsync(Guid owner)
