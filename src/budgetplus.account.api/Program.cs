@@ -54,6 +54,7 @@ app.MapCreditCardsEndpoints();
 app.MapPaymentMethodsEndpoints();
 app.MapInternalEndpoints();
 app.MapUserDataEndpoints();
+app.MapProfileEndpoints();
 
 await InitializeDatabaseAsync(app);
 

@@ -1,5 +1,6 @@
 using Budgetplus.Accounts.Domain.Accounts;
 using Budgetplus.Accounts.Domain.Cards;
+using Budgetplus.Accounts.Domain.Profiles;
 using Microsoft.EntityFrameworkCore;
 
 namespace Budgetplus.Accounts.Infrastructure.Persistence;
@@ -9,6 +10,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<CreditCard> CreditCards => Set<CreditCard>();
+
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

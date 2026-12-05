@@ -1,5 +1,6 @@
 using Budgetplus.Accounts.Domain.Accounts;
 using Budgetplus.Accounts.Domain.Cards;
+using Budgetplus.Accounts.Domain.Profiles;
 
 namespace Budgetplus.Accounts.Application.Abstractions;
 
@@ -37,6 +38,16 @@ public interface ICreditCardRepository
     Task AddAsync(CreditCard card, CancellationToken cancellationToken);
 
     void Update(CreditCard card);
+}
+
+/// <summary>PRF-1: perfil da pessoa; a chave e o proprio dono, entao so se le o perfil de quem pede.</summary>
+public interface IUserProfileRepository
+{
+    Task<UserProfile?> GetAsync(Guid ownerUserId, CancellationToken cancellationToken);
+
+    Task AddAsync(UserProfile profile, CancellationToken cancellationToken);
+
+    void Update(UserProfile profile);
 }
 
 public interface IUnitOfWork
