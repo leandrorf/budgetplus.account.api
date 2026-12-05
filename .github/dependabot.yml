@@ -1,0 +1,48 @@
+# Atualizacoes semanais de pacotes NuGet, actions e imagens base do Dockerfile. Cada PR roda o CI antes do merge.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    # Versao major dos pacotes Microsoft acompanha o .NET (hoje 10): sobe junto com a troca de .NET, nao sozinha.
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      microsoft:
+        patterns:
+          - "Microsoft.*"
+          - "System.*"
+      opentelemetry:
+        patterns:
+          - "OpenTelemetry*"
+      tests:
+        patterns:
+          - "xunit*"
+          - "coverlet*"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    # As imagens dotnet/sdk e dotnet/aspnet seguem o TargetFramework (net10.0): a troca de major vem com o .NET.
+    ignore:
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(deps)"

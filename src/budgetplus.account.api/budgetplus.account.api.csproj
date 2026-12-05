@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Projeto em minusculas (budgetplus.account.*); o codigo segue a convencao do .NET. -->
+    <RootNamespace>Budgetplus.Accounts.Api</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Adaptador dirigente (driving): endpoints HTTP + composition root. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\budgetplus.account.application\budgetplus.account.application.csproj" />
+    <ProjectReference Include="..\budgetplus.account.infrastructure\budgetplus.account.infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

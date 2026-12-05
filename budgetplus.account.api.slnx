@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/budgetplus.account.api/budgetplus.account.api.csproj" />
+    <Project Path="src/budgetplus.account.application/budgetplus.account.application.csproj" />
+    <Project Path="src/budgetplus.account.domain/budgetplus.account.domain.csproj" />
+    <Project Path="src/budgetplus.account.infrastructure/budgetplus.account.infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/budgetplus.account.integrationtests/budgetplus.account.integrationtests.csproj" />
+    <Project Path="tests/budgetplus.account.unittests/budgetplus.account.unittests.csproj" />
+  </Folder>
+</Solution>

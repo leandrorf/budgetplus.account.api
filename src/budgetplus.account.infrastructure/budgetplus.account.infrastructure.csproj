@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Projeto em minusculas (budgetplus.account.*); o codigo segue a convencao do .NET. -->
+    <RootNamespace>Budgetplus.Accounts.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Adaptadores dirigidos (driven): EF Core/MySQL. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <PackageReference Include="MySql.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\budgetplus.account.application\budgetplus.account.application.csproj" />
+    <ProjectReference Include="..\budgetplus.account.domain\budgetplus.account.domain.csproj" />
+  </ItemGroup>
+
+</Project>

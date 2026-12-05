@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Projeto em minusculas (budgetplus.account.*); o codigo segue a convencao do .NET. -->
+    <RootNamespace>Budgetplus.Accounts.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Nucleo do hexagono: entidades, value objects, regras e portas. Sem dependencias externas. -->
+
+</Project>

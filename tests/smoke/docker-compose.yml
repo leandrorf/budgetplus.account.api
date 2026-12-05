@@ -1,0 +1,29 @@
+# Smoke do container (CI, job "container smoke"): a imagem deste repositorio em Production contra MySQL 8.4 real.
+# Sobe sem o provedor de identidade: as migrations rodam, /health/ready confere o banco e as rotas protegidas
+# respondem 401 sem token. Nunca use este arquivo fora do teste.
+services:
+  account-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: smoke
+      MYSQL_DATABASE: budgetplus_account
+      MYSQL_USER: account
+      MYSQL_PASSWORD: smoke
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-psmoke"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  account:
+    build: ../..
+    depends_on:
+      account-db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__AccountsDb: "server=account-db;port=3306;database=budgetplus_account;user=account;password=smoke;"
+      # Sem provedor no smoke: os metadados so seriam buscados com um token, e aqui nenhum e enviado.
+      Jwt__Authority: "http://identity.invalid/"
+      Jwt__Audience: expense-tracking-api
+    ports:
+      - "5082:8080"

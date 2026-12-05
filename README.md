@@ -1,0 +1,67 @@
+# budgetplus.account.api
+
+Serviço de **contas e cartões** do BudgetPlus (controle de gastos PF e PJ): contas PF/PJ, cartões de crédito com
+ciclo de fechamento e vencimento, e o catálogo de meios de pagamento. .NET 10, arquitetura hexagonal, MySQL 8.4.
+
+Saiu do monorepo de serviços [budgetplus.api](https://github.com/leandrorf/budgetplus.api) (pasta
+`services/accounts`) para ter repositório, imagem e banco próprios ([ADR-0001](docs/adr/0001-repositorio-proprio.md)).
+O front deste serviço vai ser o `budgetplus.account.web`, que só fala com esta API.
+
+## Como é usado
+
+A imagem `ghcr.io/leandrorf/budgetplus.account.api:<versão>` entra nos composes do `budgetplus.api` com a versão
+fixada. Quem chama o serviço:
+
+| Quem | Como |
+|---|---|
+| SPA (pelo gateway) | `/api/accounts/**`, `/api/credit-cards/**`, `/api/payment-methods`, com o token do usuário |
+| `transactions` | confere conta e cartão com o token do usuário; escopo PF/PJ por `/internal/account-scopes` |
+| `reporting` | cartões e contas de um dono por `/internal/credit-cards` e `/internal/accounts` |
+
+## API
+
+Todas as rotas exigem um JWT do provedor de identidade ([lrf.auth.api](https://github.com/leandrorf/lrf.auth.api))
+com a audience `expense-tracking-api`. Toda consulta de usuário é filtrada pelo `sub` do token.
+
+| Rota | Escopo |
+|---|---|
+| `GET/POST/PUT/DELETE /accounts/**` | leitura `expenses.read`, escrita `expenses.write` |
+| `GET/POST/PUT/DELETE /credit-cards/**` | leitura `expenses.read`, escrita `expenses.write` |
+| `GET /payment-methods` | `expenses.read` |
+| `DELETE /accounts/me` | `expenses.write`: apaga todos os dados do usuário |
+| `GET /internal/account-scopes?ids=` | `accounts.scopes.read` (só token de serviço) |
+| `GET /internal/credit-cards?ownerUserId=` | `accounts.cards.read` (só token de serviço) |
+| `GET /internal/accounts?ownerUserId=` | `accounts.cards.read` (só token de serviço) |
+| `GET /health/live`, `GET /health/ready` | público |
+
+O gateway não expõe `/internal/**`.
+
+## Configuração
+
+| Variável | Para quê |
+|---|---|
+| `ConnectionStrings__AccountsDb` | banco MySQL (`budgetplus_account`); as migrations rodam ao subir |
+| `Jwt__Authority` | issuer público do provedor (o `iss` do token, com barra final) |
+| `Jwt__MetadataAddress` | discovery do provedor pela rede interna (opcional) |
+| `Jwt__Audience` | `expense-tracking-api` |
+| `Cors__AllowedOrigins__0` | origem da SPA |
+| `TimeZone` | fuso do "hoje" (padrão `America/Sao_Paulo`), o mesmo dos outros serviços |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | traces e métricas via OTLP (opcional) |
+
+`erase <id-do-usuário>` como argumento apaga os dados de uma pessoa e termina, sem subir o servidor.
+
+## Desenvolvimento
+
+```bash
+dotnet test budgetplus.account.api.slnx          # unitários e integração (EF InMemory, sem Docker)
+
+# o container de verdade contra MySQL 8.4, como no CI
+docker compose -f tests/smoke/docker-compose.yml up -d --build
+bash tests/smoke/check.sh
+docker compose -f tests/smoke/docker-compose.yml down -v
+```
+
+## Versões
+
+Cada tag `vX.Y.Z` publica `ghcr.io/leandrorf/budgetplus.account.api:X.Y.Z` (sem `latest`). Subir a versão no
+BudgetPlus é um PR no `budgetplus.api` que troca a tag nos dois composes.

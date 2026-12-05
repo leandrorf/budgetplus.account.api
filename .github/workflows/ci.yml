@@ -1,0 +1,113 @@
+name: CI
+
+# A cada push e pull request: compila e roda os testes, constroi a imagem e sobe o container real com MySQL.
+# A publicacao no GHCR vem com as tags de versao (release.yml).
+on:
+  push:
+  pull_request:
+
+# Cancela execucoes antigas do mesmo ref quando chega um push novo.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: build & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # Os testes de integracao usam EF InMemory + fakes; nenhum container e necessario.
+      - name: Cache NuGet
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore budgetplus.account.api.slnx
+
+      # Pacote (direto ou transitivo) com vulnerabilidade conhecida reprova o CI.
+      - name: Pacotes vulneraveis
+        run: |
+          out="$(dotnet list budgetplus.account.api.slnx package --vulnerable --include-transitive)"
+          echo "$out"
+          if grep -qE '^\s+>' <<<"$out"; then
+            echo "::error::pacote com vulnerabilidade conhecida (veja a lista acima)"
+            exit 1
+          fi
+
+      # Zero avisos: um aviso novo reprova o build.
+      - name: Build
+        run: dotnet build budgetplus.account.api.slnx --configuration Release --no-restore -warnaserror
+
+      - name: Test
+        run: >
+          dotnet test budgetplus.account.api.slnx
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=account.trx"
+          --results-directory ./test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ./test-results
+          if-no-files-found: ignore
+
+  docker:
+    name: docker image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # So constroi: pega erro de Dockerfile antes da tag de versao.
+      - name: Build
+        run: docker build --tag budgetplus-account-api:ci .
+
+  # O container sobe em Production contra MySQL 8.4 real: migrations pelo provider da Oracle, /health/ready e
+  # rotas protegidas recusando chamada sem token.
+  smoke:
+    name: container smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Subir servico + MySQL
+        run: docker compose -f tests/smoke/docker-compose.yml up -d --build
+
+      - name: Esperar o servico
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:5082/health/ready >/dev/null && exit 0
+            sleep 3
+          done
+          echo "Servico nao ficou pronto" >&2
+          exit 1
+
+      - name: Verificacoes
+        run: bash tests/smoke/check.sh
+
+      - name: Logs (em falha)
+        if: failure()
+        run: docker compose -f tests/smoke/docker-compose.yml logs --no-color account
+
+      - name: Derrubar
+        if: always()
+        run: docker compose -f tests/smoke/docker-compose.yml down -v

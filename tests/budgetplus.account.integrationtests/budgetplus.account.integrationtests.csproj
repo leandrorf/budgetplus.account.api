@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Projeto em minusculas (budgetplus.account.*); o codigo segue a convencao do .NET. -->
+    <RootNamespace>Budgetplus.Accounts.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\budgetplus.account.api\budgetplus.account.api.csproj" />
+    <ProjectReference Include="..\..\src\budgetplus.account.infrastructure\budgetplus.account.infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\budgetplus.account.application\budgetplus.account.application.csproj" />
+    <ProjectReference Include="..\..\src\budgetplus.account.domain\budgetplus.account.domain.csproj" />
+  </ItemGroup>
+
+</Project>
