@@ -1,3 +1,4 @@
+using Budgetplus.Accounts.Domain.Banks;
 using Budgetplus.Accounts.Domain.Common;
 
 namespace Budgetplus.Accounts.Domain.Accounts;
@@ -54,12 +55,18 @@ public sealed class Account
     /// <summary>INV-13: dia a que o <see cref="OpeningBalance"/> se refere; o que vem depois dele soma.</summary>
     public DateOnly? OpeningBalanceOn { get; private set; }
 
+    /// <summary>
+    /// ADR-0004: codigo COMPE (3 digitos) do banco da conta, do <see cref="BankCatalog"/>; opcional (conta antiga ou
+    /// carteira). Um codigo que depois sai do catalogo continua aqui, so sem o nome.
+    /// </summary>
+    public string? BankCode { get; private set; }
+
     /// <summary>Maior saldo aceito, em modulo (cabe com folga no decimal(18,2) da coluna).</summary>
     public const decimal OpeningBalanceMaxAbs = 1_000_000_000_000m;
 
     public static Result<Account> Create(
         Guid ownerUserId, string? name, AccountScope scope, string? taxId,
-        string? currency, DateTimeOffset nowUtc)
+        string? currency, DateTimeOffset nowUtc, string? bankCode = null)
     {
         if (ownerUserId == Guid.Empty)
         {
@@ -84,10 +91,46 @@ public sealed class Account
             return Result.Failure<Account>(Error.Validation("account.currency_invalid", "Moeda deve ter 3 letras (ISO 4217)."));
         }
 
+        Bank? bank = null;
+        if (!string.IsNullOrWhiteSpace(bankCode))
+        {
+            var bankResult = ValidateBank(bankCode);
+            if (bankResult.IsFailure)
+            {
+                return Result.Failure<Account>(bankResult.Error);
+            }
+
+            bank = bankResult.Value;
+        }
+
         return new Account(
             Guid.NewGuid(), ownerUserId, nameResult.Value, scope,
             taxIdResult.Value, normalizedCurrency, isActive: true,
-            createdAtUtc: nowUtc, updatedAtUtc: nowUtc);
+            createdAtUtc: nowUtc, updatedAtUtc: nowUtc)
+        {
+            BankCode = bank?.Code
+        };
+    }
+
+    /// <summary>ADR-0004: define (ou troca) o banco da conta por um codigo do catalogo.</summary>
+    public Result SetBank(string? bankCode, DateTimeOffset nowUtc)
+    {
+        var bank = ValidateBank(bankCode);
+        if (bank.IsFailure)
+        {
+            return bank;
+        }
+
+        BankCode = bank.Value.Code;
+        UpdatedAtUtc = nowUtc;
+        return Result.Success();
+    }
+
+    /// <summary>ADR-0004: tira o banco da conta.</summary>
+    public void ClearBank(DateTimeOffset nowUtc)
+    {
+        BankCode = null;
+        UpdatedAtUtc = nowUtc;
     }
 
     public Result Rename(string? name, DateTimeOffset nowUtc)
@@ -139,6 +182,23 @@ public sealed class Account
     {
         IsActive = false;
         UpdatedAtUtc = nowUtc;
+    }
+
+    /// <summary>Aceita o codigo com ou sem os zeros a esquerda ("77" e "077" sao o Banco Inter).</summary>
+    private static Result<Bank> ValidateBank(string? bankCode)
+    {
+        var code = bankCode?.Trim() ?? string.Empty;
+        if (code.Length is 0 or > 3 || !code.All(char.IsAsciiDigit))
+        {
+            return Result.Failure<Bank>(Error.Validation(
+                "account.bank_invalid", "Informe o codigo do banco com ate 3 digitos (ex.: 341)."));
+        }
+
+        var bank = BankCatalog.Find(code.PadLeft(3, '0'));
+        return bank is null
+            ? Result.Failure<Bank>(Error.Validation(
+                "account.bank_unknown", "Banco nao encontrado no catalogo do Banco Central."))
+            : bank;
     }
 
     private static Result<string> ValidateName(string? name)

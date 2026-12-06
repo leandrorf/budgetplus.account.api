@@ -29,6 +29,8 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
         builder.Property(a => a.OpeningBalance).HasColumnName("opening_balance").HasPrecision(18, 2);
         builder.Property(a => a.OpeningBalanceOn).HasColumnName("opening_balance_on").HasColumnType("date");
+        // ADR-0004: codigo COMPE do banco (catalogo embutido, sem tabela).
+        builder.Property(a => a.BankCode).HasColumnName("bank_code").HasMaxLength(3).IsFixedLength();
 
         builder.HasIndex(a => a.OwnerUserId);
     }
