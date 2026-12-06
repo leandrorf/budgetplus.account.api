@@ -1,6 +1,10 @@
 # Smoke do container (CI, job "container smoke"): a imagem deste repositorio em Production contra MySQL 8.4 real.
 # Sobe sem o provedor de identidade: as migrations rodam, /health/ready confere o banco e as rotas protegidas
 # respondem 401 sem token. Nunca use este arquivo fora do teste.
+#
+# Modo "so migrar" (ADR-0003), como no Kubernetes: account-migrate aplica as migrations e termina; account-wait sobe
+# junto com ele e so termina quando nao ha migration pendente. A API so sobe depois dos dois terminarem com sucesso, e
+# sobe com Database__MigrateOnStartup=false: as tabelas que o check.sh confere vem do migrate.
 services:
   account-db:
     image: mysql:8.4
@@ -15,15 +19,39 @@ services:
       timeout: 5s
       retries: 30
 
-  account:
+  account-migrate:
     build: ../..
+    image: budgetplus-account-smoke
+    command: ["migrate"]
     depends_on:
       account-db:
         condition: service_healthy
-    environment:
+    environment: &env
       ConnectionStrings__AccountsDb: "server=account-db;port=3306;database=budgetplus_account;user=account;password=smoke;"
       # Sem provedor no smoke: os metadados so seriam buscados com um token, e aqui nenhum e enviado.
       Jwt__Authority: "http://identity.invalid/"
       Jwt__Audience: expense-tracking-api
+
+  account-wait:
+    image: budgetplus-account-smoke
+    command: ["wait-migrations"]
+    depends_on:
+      account-db:
+        condition: service_healthy
+      # So a imagem: o build e do account-migrate.
+      account-migrate:
+        condition: service_started
+    environment: *env
+
+  account:
+    image: budgetplus-account-smoke
+    depends_on:
+      account-migrate:
+        condition: service_completed_successfully
+      account-wait:
+        condition: service_completed_successfully
+    environment:
+      <<: *env
+      Database__MigrateOnStartup: "false"
     ports:
       - "5082:8080"

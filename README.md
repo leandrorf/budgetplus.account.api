@@ -44,6 +44,7 @@ e-mail e nome de exibição ficam no provedor de identidade.
 | Variável | Para quê |
 |---|---|
 | `ConnectionStrings__AccountsDb` | banco MySQL (`budgetplus_account`); as migrations rodam ao subir |
+| `Database__MigrateOnStartup` | `false` tira as migrations da subida, quando um Job roda o `migrate` (padrão `true`) |
 | `Jwt__Authority` | issuer público do provedor (o `iss` do token, com barra final) |
 | `Jwt__MetadataAddress` | discovery do provedor pela rede interna (opcional) |
 | `Jwt__Audience` | `expense-tracking-api` |
@@ -51,7 +52,10 @@ e-mail e nome de exibição ficam no provedor de identidade.
 | `TimeZone` | fuso do "hoje" (padrão `America/Sao_Paulo`), o mesmo dos outros serviços |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | traces e métricas via OTLP (opcional) |
 
-`erase <id-do-usuário>` como argumento apaga os dados de uma pessoa e termina, sem subir o servidor.
+Argumentos que fazem a imagem executar uma tarefa e terminar, sem subir o servidor:
+- `erase <id-do-usuário>`: apaga os dados de uma pessoa.
+- `migrate`: aplica as migrations ([ADR-0003](docs/adr/0003-modo-so-migrar.md)).
+- `wait-migrations`: espera o banco ficar sem migration pendente, por até 10 minutos; sai com 1 se o prazo acabar.
 
 ## Desenvolvimento
 
