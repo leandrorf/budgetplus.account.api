@@ -1,4 +1,5 @@
 using Budgetplus.Accounts.Domain.Accounts;
+using Budgetplus.Accounts.Domain.Banks;
 using Budgetplus.Accounts.Domain.Cards;
 
 namespace Budgetplus.Accounts.Application.Contracts;
@@ -12,11 +13,20 @@ public sealed record AccountDto(
     bool IsActive,
     DateTimeOffset CreatedAtUtc,
     decimal? OpeningBalance,
-    DateOnly? OpeningBalanceOn)
+    DateOnly? OpeningBalanceOn,
+    string? BankCode,
+    string? BankName)
 {
+    /// <summary>ADR-0004: o nome do banco sai do catalogo; nulo sem banco ou com um codigo que saiu do catalogo.</summary>
     public static AccountDto From(Account a) =>
         new(a.Id, a.Name, a.Scope.ToString(), a.TaxId, a.Currency, a.IsActive, a.CreatedAtUtc,
-            a.OpeningBalance, a.OpeningBalanceOn);
+            a.OpeningBalance, a.OpeningBalanceOn, a.BankCode, BankCatalog.Find(a.BankCode)?.Name);
+}
+
+/// <summary>ADR-0004: um banco do catalogo, em <c>GET /banks</c>.</summary>
+public sealed record BankDto(string Code, string Ispb, string Name, string ShortName)
+{
+    public static BankDto From(Bank b) => new(b.Code, b.Ispb, b.Name, b.ShortName);
 }
 
 /// <summary>CYC-3 (ADR-0012, decisao 5): um ciclo do cartao; <c>fromDueMonth</c> nulo = o da criacao, desde sempre.</summary>

@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<RenameAccountHandler>();
         services.AddScoped<SetOpeningBalanceHandler>();
         services.AddScoped<ClearOpeningBalanceHandler>();
+        services.AddScoped<SetAccountBankHandler>();
+        services.AddScoped<ClearAccountBankHandler>();
         services.AddScoped<DeactivateAccountHandler>();
         services.AddScoped<IAccountScopeLookup, AccountScopeLookup>();
         services.AddScoped<GetAccountScopesHandler>();

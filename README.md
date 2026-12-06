@@ -14,7 +14,7 @@ fixada. Quem chama o serviço:
 
 | Quem | Como |
 |---|---|
-| SPA (pelo gateway) | `/api/accounts/**`, `/api/credit-cards/**`, `/api/payment-methods`, com o token do usuário |
+| SPA (pelo gateway) | `/api/accounts/**`, `/api/credit-cards/**`, `/api/payment-methods`, `/api/banks`, com o token do usuário |
 | `transactions` | confere conta e cartão com o token do usuário; escopo PF/PJ por `/internal/account-scopes` |
 | `reporting` | cartões e contas de um dono por `/internal/credit-cards` e `/internal/accounts` |
 
@@ -28,6 +28,8 @@ com a audience `expense-tracking-api`. Toda consulta de usuário é filtrada pel
 | `GET/POST/PUT/DELETE /accounts/**` | leitura `expenses.read`, escrita `expenses.write` |
 | `GET/POST/PUT/DELETE /credit-cards/**` | leitura `expenses.read`, escrita `expenses.write` |
 | `GET /payment-methods` | `expenses.read` |
+| `GET /banks` | `expenses.read`: catálogo de bancos do Banco Central (código COMPE, ISPB e nomes) |
+| `PUT/DELETE /accounts/{id}/bank` | `expenses.write`: define, troca ou tira o banco da conta (`bankCode`) |
 | `GET /profile/me` | `expenses.read`: o perfil de quem chama; sem perfil salvo, os valores padrão |
 | `PUT /profile/me` | `expenses.write`: cria ou substitui o perfil (`fullName`, `cpf`, `defaultCurrency`) |
 | `DELETE /accounts/me` | `expenses.write`: apaga todos os dados do usuário, perfil incluído |
@@ -38,6 +40,10 @@ com a audience `expense-tracking-api`. Toda consulta de usuário é filtrada pel
 
 O gateway não expõe `/internal/**`. O perfil guarda só o que o app usa ([ADR-0002](docs/adr/0002-perfil-do-usuario.md));
 e-mail e nome de exibição ficam no provedor de identidade.
+
+O banco da conta é opcional e vem de um catálogo oficial embutido ([ADR-0004](docs/adr/0004-banco-da-conta.md)): a
+lista de participantes do STR do Banco Central com código COMPE. Para atualizar a lista, rode
+`node build/update-banks.mjs` e abra um PR com o `src/budgetplus.account.domain/Banks/banks.json` novo.
 
 ## Configuração
 

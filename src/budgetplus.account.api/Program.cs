@@ -68,6 +68,7 @@ app.MapHealthEndpoints();
 app.MapAccountsEndpoints();
 app.MapCreditCardsEndpoints();
 app.MapPaymentMethodsEndpoints();
+app.MapBanksEndpoints();
 app.MapInternalEndpoints();
 app.MapUserDataEndpoints();
 app.MapProfileEndpoints();

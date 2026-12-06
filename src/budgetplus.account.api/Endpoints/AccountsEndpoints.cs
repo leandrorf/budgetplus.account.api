@@ -5,7 +5,11 @@ using Budgetplus.Accounts.Domain.Common;
 
 namespace Budgetplus.Accounts.Api.Endpoints;
 
-public sealed record CreateAccountRequest(string Name, string Scope, string? TaxId, string? Currency);
+/// <param name="BankCode">ADR-0004: codigo COMPE do banco (opcional), do catalogo em <c>GET /banks</c>.</param>
+public sealed record CreateAccountRequest(string Name, string Scope, string? TaxId, string? Currency, string? BankCode = null);
+
+/// <summary>ADR-0004: o banco da conta, pelo codigo COMPE.</summary>
+public sealed record AccountBankRequest(string? BankCode);
 
 public sealed record RenameAccountRequest(string Name);
 
@@ -55,7 +59,7 @@ public static class AccountsEndpoints
             }
 
             var result = await handler.HandleAsync(
-                new CreateAccountCommand(owner.Value, request.Name, scope, request.TaxId, request.Currency), ct);
+                new CreateAccountCommand(owner.Value, request.Name, scope, request.TaxId, request.Currency, request.BankCode), ct);
 
             return result.IsSuccess
                 ? Results.Created($"/accounts/{result.Value.Id}", result.Value)
@@ -96,6 +100,33 @@ public static class AccountsEndpoints
 
         group.MapDelete("/{id:guid}/opening-balance", async (
             Guid id, HttpContext http, ClearOpeningBalanceHandler handler, CancellationToken ct) =>
+        {
+            var owner = http.User.GetUserId();
+            if (owner is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await handler.HandleAsync(id, owner.Value, ct);
+            return result.IsSuccess ? Results.Ok(result.Value) : HttpResults.Problem(result.Error);
+        }).RequireAuthorization(AuthenticationSetup.WritePolicy);
+
+        // ADR-0004: o banco da conta (codigo do catalogo); DELETE tira.
+        group.MapPut("/{id:guid}/bank", async (
+            Guid id, AccountBankRequest request, HttpContext http, SetAccountBankHandler handler, CancellationToken ct) =>
+        {
+            var owner = http.User.GetUserId();
+            if (owner is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await handler.HandleAsync(new SetAccountBankCommand(id, owner.Value, request.BankCode), ct);
+            return result.IsSuccess ? Results.Ok(result.Value) : HttpResults.Problem(result.Error);
+        }).RequireAuthorization(AuthenticationSetup.WritePolicy);
+
+        group.MapDelete("/{id:guid}/bank", async (
+            Guid id, HttpContext http, ClearAccountBankHandler handler, CancellationToken ct) =>
         {
             var owner = http.User.GetUserId();
             if (owner is null)

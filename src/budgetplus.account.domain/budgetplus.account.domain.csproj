@@ -7,4 +7,9 @@
 
   <!-- Nucleo do hexagono: entidades, value objects, regras e portas. Sem dependencias externas. -->
 
+  <ItemGroup>
+    <!-- ADR-0004: catalogo de bancos do Banco Central, gerado pelo build/update-banks.mjs. -->
+    <EmbeddedResource Include="Banks/banks.json" LogicalName="Budgetplus.Accounts.Domain.Banks.banks.json" />
+  </ItemGroup>
+
 </Project>
