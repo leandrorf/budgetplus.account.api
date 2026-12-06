@@ -5,13 +5,15 @@ using Budgetplus.Accounts.Domain.Common;
 
 namespace Budgetplus.Accounts.Application.Accounts;
 
-public sealed record CreateAccountCommand(Guid OwnerUserId, string Name, AccountScope Scope, string? TaxId, string? Currency);
+public sealed record CreateAccountCommand(
+    Guid OwnerUserId, string Name, AccountScope Scope, string? TaxId, string? Currency, string? BankCode = null);
 
 public sealed class CreateAccountHandler(IAccountRepository accounts, IUnitOfWork unitOfWork, TimeProvider timeProvider)
 {
     public async Task<Result<AccountDto>> HandleAsync(CreateAccountCommand command, CancellationToken cancellationToken)
     {
-        var result = Account.Create(command.OwnerUserId, command.Name, command.Scope, command.TaxId, command.Currency, timeProvider.GetUtcNow());
+        var result = Account.Create(
+            command.OwnerUserId, command.Name, command.Scope, command.TaxId, command.Currency, timeProvider.GetUtcNow(), command.BankCode);
         if (result.IsFailure)
         {
             return Result.Failure<AccountDto>(result.Error);
@@ -107,6 +109,49 @@ public sealed class ClearOpeningBalanceHandler(IAccountRepository accounts, IUni
         }
 
         account.ClearOpeningBalance(timeProvider.GetUtcNow());
+        accounts.Update(account);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return AccountDto.From(account);
+    }
+}
+
+public sealed record SetAccountBankCommand(Guid Id, Guid OwnerUserId, string? BankCode);
+
+/// <summary>ADR-0004: define ou troca o banco da conta por um codigo do catalogo.</summary>
+public sealed class SetAccountBankHandler(IAccountRepository accounts, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+{
+    public async Task<Result<AccountDto>> HandleAsync(SetAccountBankCommand command, CancellationToken cancellationToken)
+    {
+        var account = await accounts.GetAsync(command.Id, command.OwnerUserId, cancellationToken);
+        if (account is null)
+        {
+            return Result.Failure<AccountDto>(Error.NotFound("account.not_found", "Conta nao encontrada."));
+        }
+
+        var set = account.SetBank(command.BankCode, timeProvider.GetUtcNow());
+        if (set.IsFailure)
+        {
+            return Result.Failure<AccountDto>(set.Error);
+        }
+
+        accounts.Update(account);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return AccountDto.From(account);
+    }
+}
+
+/// <summary>ADR-0004: tira o banco da conta.</summary>
+public sealed class ClearAccountBankHandler(IAccountRepository accounts, IUnitOfWork unitOfWork, TimeProvider timeProvider)
+{
+    public async Task<Result<AccountDto>> HandleAsync(Guid id, Guid ownerUserId, CancellationToken cancellationToken)
+    {
+        var account = await accounts.GetAsync(id, ownerUserId, cancellationToken);
+        if (account is null)
+        {
+            return Result.Failure<AccountDto>(Error.NotFound("account.not_found", "Conta nao encontrada."));
+        }
+
+        account.ClearBank(timeProvider.GetUtcNow());
         accounts.Update(account);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return AccountDto.From(account);
