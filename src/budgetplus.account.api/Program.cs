@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 // BETA-6 (ADR-0031): "erase <id>" apaga os dados de uma pessoa e termina, sem subir o servidor.
 var eraseOwnerId = EraseCommand.Parse(ref args);
+// ADR-0003: "migrate" e "wait-migrations" cuidam do banco e terminam, tambem sem subir o servidor.
+var migrateMode = MigrateCommand.Parse(ref args);
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddStructuredLogging();
@@ -30,6 +32,20 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+switch (migrateMode)
+{
+    case MigrateCommand.Mode.Apply:
+        await InitializeDatabaseAsync(app);
+        app.Logger.LogInformation("Migrations aplicadas.");
+        return 0;
+    case MigrateCommand.Mode.Wait:
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+            return await MigrateCommand.WaitAsync(db, app.Logger, TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(3));
+        }
+}
 
 if (eraseOwnerId is not null)
 {
@@ -56,7 +72,11 @@ app.MapInternalEndpoints();
 app.MapUserDataEndpoints();
 app.MapProfileEndpoints();
 
-await InitializeDatabaseAsync(app);
+// Com a migration num Job (Database:MigrateOnStartup=false), a subida nao mexe no esquema.
+if (app.Configuration.GetValue(MigrateCommand.OnStartupKey, true))
+{
+    await InitializeDatabaseAsync(app);
+}
 
 app.Run();
 return 0;

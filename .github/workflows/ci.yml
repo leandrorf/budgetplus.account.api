@@ -106,7 +106,7 @@ jobs:
 
       - name: Logs (em falha)
         if: failure()
-        run: docker compose -f tests/smoke/docker-compose.yml logs --no-color account
+        run: docker compose -f tests/smoke/docker-compose.yml logs --no-color account-migrate account-wait account
 
       - name: Derrubar
         if: always()
