@@ -11,6 +11,12 @@ public enum PaymentMethod
     BankTransfer = 5  // transferencia (TED/DOC)
 }
 
+/// <param name="RequiresCard">
+/// O lancamento precisa de um cartao de credito cadastrado (<c>creditCardId</c>), porque entra numa fatura. So o
+/// <see cref="PaymentMethod.CreditCard"/>: o debito sai direto da conta, sem fatura. E a mesma regra do servico
+/// transactions, que recusa <c>creditCardId</c> em qualquer outro meio (<c>transaction.card_not_allowed</c>); os
+/// fronts mostram o campo do cartao por este valor.
+/// </param>
 public sealed record PaymentMethodInfo(PaymentMethod Method, string DisplayName, bool RequiresCard)
 {
     /// <summary>
@@ -30,7 +36,7 @@ public static class PaymentMethodCatalog
         new(PaymentMethod.Pix, "Pix", RequiresCard: false),
         new(PaymentMethod.Boleto, "Boleto", RequiresCard: false),
         new(PaymentMethod.CreditCard, "Cartao de credito", RequiresCard: true),
-        new(PaymentMethod.DebitCard, "Cartao de debito", RequiresCard: true),
+        new(PaymentMethod.DebitCard, "Cartao de debito", RequiresCard: false),
         new(PaymentMethod.BankTransfer, "Transferencia bancaria", RequiresCard: false)
     ];
 }
