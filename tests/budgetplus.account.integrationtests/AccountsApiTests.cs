@@ -150,4 +150,23 @@ public sealed class AccountsApiTests(AccountsApiFactory factory) : IClassFixture
         Assert.Contains("CreditCard", codes);
         Assert.Contains("Boleto", codes);
     }
+
+    [Theory]
+    [InlineData("CreditCard", true)]
+    [InlineData("DebitCard", false)]
+    [InlineData("Pix", false)]
+    [InlineData("Cash", false)]
+    [InlineData("Boleto", false)]
+    [InlineData("BankTransfer", false)]
+    public async Task PaymentMethods_RequiresCard_OnlyForTheCreditCard(string code, bool requiresCard)
+    {
+        var client = ClientFor(Guid.NewGuid());
+
+        var methods = await client.GetFromJsonAsync<JsonElement>("/payment-methods");
+        var method = methods.EnumerateArray().Single(m => m.GetProperty("code").GetString() == code);
+
+        // Os fronts mostram o campo do cartao (de credito) por este valor, e o transactions so aceita creditCardId
+        // no cartao de credito.
+        Assert.Equal(requiresCard, method.GetProperty("requiresCard").GetBoolean());
+    }
 }
