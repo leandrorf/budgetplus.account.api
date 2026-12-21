@@ -26,12 +26,16 @@ Os repositórios ficam clonados lado a lado na mesma pasta. O backlog do produto
 
 ```bash
 dotnet test budgetplus.account.api.slnx
+BUDGETPLUS_MYSQL_TESTS=1 dotnet test budgetplus.account.api.slnx   # inclui a categoria MySql (Docker), como o CI
 dotnet build budgetplus.account.api.slnx -c Release -warnaserror   # o CI não aceita aviso
 docker compose -f tests/smoke/docker-compose.yml up -d --build && bash tests/smoke/check.sh
 ```
 
-Os testes de integração usam EF InMemory: mudança em migration, collation ou precisão de decimal precisa do smoke
-com MySQL.
+Os testes de integração usam EF InMemory, que não roda migrations nem respeita precisão de decimal, o tipo das
+colunas de data (`datetime(6)`, `date`) ou a FK em cascata. Os da categoria `MySql`
+(`tests/budgetplus.account.integrationtests/MySql`) conferem isso num MySQL 8.4 do Testcontainers, só com
+`BUDGETPLUS_MYSQL_TESTS=1` (o CI define; sem a variável, são pulados). Regra nova de banco (índice, collation,
+decimal, tipo de coluna) ganha um teste ali; mudança que vai além disso continua pedindo o smoke com o container.
 
 ## Regras do repositório
 
