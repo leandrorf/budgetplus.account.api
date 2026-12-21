@@ -46,7 +46,10 @@ decimal, tipo de coluna) ganha um teste ali; mudança que vai além disso contin
 - **Docs e ADRs em português.**
 - **Contrato estável:** rotas, a audience `expense-tracking-api` e os escopos `expenses.read`, `expenses.write`,
   `accounts.scopes.read` e `accounts.cards.read` são usados pelo gateway, `transactions` e `reporting`. Mudança
-  neles pede PR coordenado no `budgetplus.api`.
+  neles pede PR coordenado no `budgetplus.api`. O que o `transactions` e o `reporting` leem das respostas está no
+  contrato deles (`budgetplus.api/contracts/budgetplus.account.api.json`, ADR-0039 de lá), conferido aqui pelos testes
+  da categoria `Contract` (`tests/budgetplus.account.integrationtests/ConsumerContracts`): para tirar ou mudar um
+  campo que está lá, primeiro sai do contrato.
 - **Isolamento por dono:** toda consulta de dado de usuário filtra pelo `sub` do token; `/internal/**` só para
   tokens de serviço (o gateway bloqueia).
 - **Excluir conta:** dado novo de usuário entra no `DELETE /accounts/me` e no comando `erase`.
