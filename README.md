@@ -67,6 +67,7 @@ Argumentos que fazem a imagem executar uma tarefa e terminar, sem subir o servid
 
 ```bash
 dotnet test budgetplus.account.api.slnx          # unitários e integração (EF InMemory, sem Docker)
+BUDGETPLUS_MYSQL_TESTS=1 dotnet test budgetplus.account.api.slnx   # + categoria MySql (MySQL 8.4 pelo Testcontainers)
 
 # o container de verdade contra MySQL 8.4, como no CI
 docker compose -f tests/smoke/docker-compose.yml up -d --build

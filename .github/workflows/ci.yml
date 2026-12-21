@@ -27,7 +27,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # Os testes de integracao usam EF InMemory + fakes; nenhum container e necessario.
+      # Os testes de integracao usam EF InMemory + fakes; os da categoria MySql sobem um MySQL 8.4 pelo
+      # Testcontainers (o Docker do runner), ligados por BUDGETPLUS_MYSQL_TESTS no passo Test.
       - name: Cache NuGet
         uses: actions/cache@v6
         with:
@@ -53,6 +54,8 @@ jobs:
         run: dotnet build budgetplus.account.api.slnx --configuration Release --no-restore -warnaserror
 
       - name: Test
+        env:
+          BUDGETPLUS_MYSQL_TESTS: "1"
         run: >
           dotnet test budgetplus.account.api.slnx
           --configuration Release
