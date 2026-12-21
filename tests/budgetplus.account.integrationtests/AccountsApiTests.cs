@@ -82,6 +82,33 @@ public sealed class AccountsApiTests(AccountsApiFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // DT-3: o CNPJ com letras (o exemplo da Receita), em minusculas e com mascara, volta sem mascara e em maiusculas.
+    [Fact]
+    public async Task CreateAccount_Business_WithAlphanumericCnpj_StoresItInUppercase()
+    {
+        var client = ClientFor(Guid.NewGuid());
+
+        var response = await client.PostAsJsonAsync("/accounts", new { name = "Empresa nova", scope = "Business", taxId = "12.abc.345/01de-35" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("12ABC34501DE35", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("taxId").GetString());
+    }
+
+    // DT-3: digito verificador errado volta 400 com o codigo, no CPF e no CNPJ.
+    [Theory]
+    [InlineData("Personal", "529.982.247-24")]
+    [InlineData("Business", "11.222.333/0001-82")]
+    [InlineData("Business", "12.ABC.345/01DE-36")]
+    public async Task CreateAccount_WithWrongCheckDigits_ReturnsBadRequest(string scope, string taxId)
+    {
+        var client = ClientFor(Guid.NewGuid());
+
+        var response = await client.PostAsJsonAsync("/accounts", new { name = "Conta", scope, taxId });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("taxid.check_digits", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+    }
+
     [Fact]
     public async Task CreateAccount_WithReadOnlyScope_ReturnsForbidden()
     {
