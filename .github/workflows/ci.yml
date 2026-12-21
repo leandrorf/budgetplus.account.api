@@ -53,9 +53,21 @@ jobs:
       - name: Build
         run: dotnet build budgetplus.account.api.slnx --configuration Release --no-restore -warnaserror
 
+      # DT-5 (ADR-0039 do budgetplus.api): o contrato que o transactions e o reporting escreveram para este servico,
+      # do main de la. Os testes da categoria Contract conferem cada chamada dele contra a API.
+      - name: Contrato dos consumidores (budgetplus.api)
+        uses: actions/checkout@v7
+        with:
+          repository: leandrorf/budgetplus.api
+          ref: test/contrato-servico-de-contas
+          path: consumers/budgetplus.api
+          sparse-checkout: contracts
+          persist-credentials: false
+
       - name: Test
         env:
           BUDGETPLUS_MYSQL_TESTS: "1"
+          BUDGETPLUS_ACCOUNT_CONTRACT: ${{ github.workspace }}/consumers/budgetplus.api/contracts/budgetplus.account.api.json
         run: >
           dotnet test budgetplus.account.api.slnx
           --configuration Release
