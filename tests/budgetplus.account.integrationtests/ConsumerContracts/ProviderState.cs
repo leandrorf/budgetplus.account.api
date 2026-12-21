@@ -31,9 +31,7 @@ internal sealed class ProviderState
         var owner = Guid.NewGuid();
         using var client = UserClient(factory, owner);
         var personal = await CreateAsync(client, "/accounts", new { name = "Conta PF", scope = "Personal" });
-        await SucceedAsync(
-            await client.PutAsJsonAsync($"/accounts/{personal}/opening-balance", new { amount = 1234.56m, date = Iso(today.AddDays(-5)) }),
-            "saldo inicial");
+        await PutAsync(client, $"/accounts/{personal}/opening-balance", new { amount = 1234.56m, date = Iso(today.AddDays(-5)) });
         var business = await CreateAsync(client, "/accounts", new { name = "Conta PJ", scope = "Business", taxId = "11222333000181" });
         var card = await CreateAsync(client, "/credit-cards", new
         {
@@ -41,9 +39,10 @@ internal sealed class ProviderState
         });
         // Daqui a tres meses: a lista de ciclos traz um com fromDueMonth preenchido, alem do da criacao (null).
         var later = new DateOnly(today.Year, today.Month, 1).AddMonths(3);
-        await SucceedAsync(
-            await client.PutAsJsonAsync($"/credit-cards/{card}/cycle", new { closingDay = 25, dueDay = 5, fromDueMonth = later.ToString("yyyy-MM", CultureInfo.InvariantCulture) }),
-            "troca de ciclo");
+        await PutAsync(client, $"/credit-cards/{card}/cycle", new
+        {
+            closingDay = 25, dueDay = 5, fromDueMonth = later.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+        });
 
         var stranger = Guid.NewGuid();
         using var strangerClient = UserClient(factory, stranger);
@@ -106,19 +105,22 @@ internal sealed class ProviderState
     private static async Task<string> CreateAsync(HttpClient client, string path, object body)
     {
         using var response = await client.PostAsJsonAsync(path, body);
-        await SucceedAsync(response, $"POST {path}");
+        await EnsureSuccessAsync(response, $"POST {path}");
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
     }
 
-    private static async Task SucceedAsync(HttpResponseMessage response, string step)
+    private static async Task PutAsync(HttpClient client, string path, object body)
     {
-        using (response)
+        using var response = await client.PutAsJsonAsync(path, body);
+        await EnsureSuccessAsync(response, $"PUT {path}");
+    }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, string step)
+    {
+        if (!response.IsSuccessStatusCode)
         {
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new InvalidOperationException(
-                    $"Estado do provedor, {step}: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
-            }
+            throw new InvalidOperationException(
+                $"Estado do provedor, {step}: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
         }
     }
 
