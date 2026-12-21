@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: leandrorf/budgetplus.api
-          ref: test/contrato-servico-de-contas
+          ref: main
           path: consumers/budgetplus.api
           sparse-checkout: contracts
           persist-credentials: false
